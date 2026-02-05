@@ -1,35 +1,166 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora de Vigas</title>
+    <title>HORTOCARROS | Simulador Profissional</title>
     <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            height: 100%;
-            width: 100%;
-            overflow: hidden; /* Remove barras de rolagem extras */
-        }
-        iframe {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            border: none;
-        }
+        :root { --primary: #1a2a6c; --secondary: #b21f1f; --accent: #fdbb2d; --success: #27ae60; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef2f3; margin: 0; padding: 20px; color: #333; }
+        .card { background: white; max-width: 600px; margin: 0 auto; border-radius: 15px; overflow: hidden; box-shadow: 0 15px 35px rgba(0,0,0,0.2); border-top: 8px solid var(--primary); }
+        .header { background: var(--primary); color: white; padding: 25px; text-align: center; }
+        .header h1 { margin: 0; font-size: 24px; letter-spacing: 2px; }
+        .header p { margin: 5px 0 0; opacity: 0.8; font-size: 14px; }
+        .content { padding: 25px; }
+        .section-title { font-size: 16px; font-weight: bold; color: var(--primary); border-bottom: 2px solid #eee; margin: 20px 0 15px; padding-bottom: 5px; text-transform: uppercase; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .field { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #555; }
+        input, select { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 15px; transition: 0.3s; box-sizing: border-box; }
+        input:focus { border-color: var(--primary); outline: none; background: #fdfdfd; }
+        button { width: 100%; padding: 18px; background: linear-gradient(to right, #1a2a6c, #b21f1f); color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; text-transform: uppercase; margin-top: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        button:hover { transform: translateY(-2px); opacity: 0.9; }
+        .results { margin-top: 25px; display: none; animation: fadeIn 0.5s; }
+        .summary-box { background: #f8f9fa; border-left: 5px solid var(--success); padding: 15px; margin-bottom: 20px; border-radius: 4px; }
+        .bank-comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .bank-card { background: white; border: 1px solid #ddd; padding: 15px; border-radius: 10px; text-align: center; }
+        .bank-card.santander { border-top: 4px solid #ec0000; }
+        .bank-card.bv { border-top: 4px solid #004571; }
+        .parcela-valor { display: block; font-size: 20px; font-weight: bold; color: #333; margin: 10px 0; }
+        .footer { text-align: center; padding: 20px; font-size: 12px; color: #888; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
 
-    <iframe src="https://calculadora-de-vigas.base44.app" 
-            title="Calculadora de Vigas"
-            allowfullscreen>
-        Seu navegador não suporta iframes. 
-        <a href="https://calculadora-de-vigas.base44.app">Clique aqui para acessar</a>.
-    </iframe>
+<div class="card">
+    <div class="header">
+        <h1>HORTOCARROS</h1>
+        <p>SISTEMA DE SIMULAÇÃO DE CRÉDITO PROFISSIONAL</p>
+    </div>
+
+    <div class="content">
+        <div class="section-title">Veículo HORTOCARROS</div>
+        <div class="field">
+            <label>Valor do Carro Novo (R$)</label>
+            <input type="number" id="valorVenda" value="69500">
+        </div>
+
+        <div class="section-title">Troca e Quitação (Carro do Cliente)</div>
+        <div class="grid">
+            <div class="field">
+                <label>Avaliação do Carro (R$)</label>
+                <input type="number" id="valorTroca" value="40000">
+            </div>
+            <div class="field">
+                <label>Dívida a Quitar (R$)</label>
+                <input type="number" id="dividaTroca" value="34000">
+            </div>
+        </div>
+
+        <div class="section-title">Opções de Financiamento</div>
+        <div class="grid">
+            <div class="field">
+                <label>Prazo Desejado</label>
+                <select id="prazo">
+                    <option value="24">24 meses</option>
+                    <option value="36" selected>36 meses</option>
+                    <option value="48">48 meses</option>
+                    <option value="60">60 meses</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Entrada Extra em Dinheiro (R$)</label>
+                <input type="number" id="entradaExtra" value="0">
+            </div>
+        </div>
+
+        <button onclick="calcularSimulacao()">Gerar Simulação Bancária</button>
+
+        <div id="resultados" class="results">
+            <div class="summary-box">
+                <div style="display:flex; justify-content: space-between;">
+                    <span>Crédito Líquido da Troca:</span>
+                    <strong id="resSaldoTroca">R$ 0,00</strong>
+                </div>
+                <div style="display:flex; justify-content: space-between; margin-top: 10px; font-size: 18px;">
+                    <span>Total a Financiar:</span>
+                    <strong id="resFinanciado" style="color: var(--secondary)">R$ 0,00</strong>
+                </div>
+            </div>
+
+            <div class="bank-comparison">
+                <div class="bank-card santander">
+                    <img src="https://www.santander.com.br/favicon.ico" width="16" alt=""> <strong>SANTANDER</strong>
+                    <small style="display:block; color:#777">Taxa: 2,09% a.m.</small>
+                    <span class="parcela-valor" id="pSantander">R$ 0,00</span>
+                    <small id="totalSantander" style="font-size:10px"></small>
+                </div>
+                <div class="bank-card bv">
+                    <strong>BANCO BV</strong>
+                    <small style="display:block; color:#777">Taxa: 2,19% a.m.</small>
+                    <span class="parcela-valor" id="pBV">R$ 0,00</span>
+                    <small id="totalBV" style="font-size:10px"></small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        * Valores aproximados. Sujeito a análise de crédito e variação de IOF conforme o CPF.
+    </div>
+</div>
+
+<script>
+    function formatar(valor) {
+        return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function calcPrice(PV, i, n) {
+        return (PV * i) / (1 - Math.pow(1 + i, -n));
+    }
+
+    function calcularSimulacao() {
+        // Inputs
+        const vVenda = parseFloat(document.getElementById('valorVenda').value) || 0;
+        const vTroca = parseFloat(document.getElementById('valorTroca').value) || 0;
+        const vDivida = parseFloat(document.getElementById('dividaTroca').value) || 0;
+        const vExtra = parseFloat(document.getElementById('entradaExtra').value) || 0;
+        const n = parseInt(document.getElementById('prazo').value);
+
+        // Lógica de Entrada
+        const saldoTroca = vTroca - vDivida;
+        const entradaTotal = saldoTroca + vExtra;
+        const valorFinanciar = vVenda - entradaTotal;
+
+        if (valorFinanciar <= 0) {
+            alert("O valor da entrada/troca cobre o valor total do veículo!");
+            return;
+        }
+
+        // Exibir Resumo
+        document.getElementById('resSaldoTroca').innerText = formatar(saldoTroca);
+        document.getElementById('resFinanciado').innerText = formatar(valorFinanciar);
+
+        // Taxas (Fevereiro 2026)
+        const txSantander = 0.0209;
+        const txBV = 0.0219;
+
+        // Cálculos Parcelas
+        const parcSantander = calcPrice(valorFinanciar, txSantander, n);
+        const parcBV = calcPrice(valorFinanciar, txBV, n);
+
+        // Preencher Cards
+        document.getElementById('pSantander').innerText = n + "x " + formatar(parcSantander);
+        document.getElementById('totalSantander').innerText = "Total: " + formatar(parcSantander * n);
+
+        document.getElementById('pBV').innerText = n + "x " + formatar(parcBV);
+        document.getElementById('totalBV').innerText = "Total: " + formatar(parcBV * n);
+
+        document.getElementById('resultados').style.display = 'block';
+    }
+</script>
 
 </body>
 </html>
